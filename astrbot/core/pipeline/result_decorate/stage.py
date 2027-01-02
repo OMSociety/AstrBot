@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import random
 import re
 import time
@@ -29,6 +30,7 @@ _T2I_SLOW_RENDER_SECONDS = 3.0
 class ResultDecorateStage(Stage):
     async def initialize(self, ctx: PipelineContext) -> None:
         self.ctx = ctx
+        self._streaming_hook_notice_logged = False
         self.reply_prefix = ctx.astrbot_config["platform_settings"]["reply_prefix"]
         self.reply_with_mention = ctx.astrbot_config["platform_settings"][
             "reply_with_mention"
@@ -207,16 +209,23 @@ class ResultDecorateStage(Stage):
             EventType.OnDecoratingResultEvent,
             plugins_name=event.plugins_name,
         )
+        if (
+            is_stream
+            and handlers
+            and not self._streaming_hook_notice_logged
+            and logger.isEnabledFor(logging.DEBUG)
+        ):
+            logger.debug(
+                "on_decorating_result runs after streaming finishes. "
+                "Changes to the message chain cannot affect content already sent."
+            )
+            self._streaming_hook_notice_logged = True
+
         for handler in handlers:
             try:
                 logger.debug(
                     f"hook(on_decorating_result) -> {star_map[handler.handler_module_path].name} - {handler.handler_name}",
                 )
-                if is_stream:
-                    logger.warning(
-                        "Plugins that depend on the pre-send event hook may not work "
-                        "correctly when streaming output is enabled.",
-                    )
                 owner = star_map[handler.handler_module_path]
                 call = PluginInvocation(owner.plugin_id, handler.handler_name, owner)
                 with call, call.scope():

@@ -246,7 +246,7 @@ async def on_agent_done(
 
 ### Before Sending Message
 
-Before sending a message, the `on_decorating_result` hook is triggered.
+For non-streaming replies, `on_decorating_result` runs before the message is sent.
 
 For example, append an exclamation mark to the message chain.
 
@@ -260,6 +260,8 @@ async def on_decorating_result(self, event: AstrMessageEvent):
     if result is not None:
         result.chain.append(Comp.Plain("!"))
 ```
+
+For streaming replies, `on_decorating_result` runs after the stream ends if the final message chain is not empty. You can read the final chain, but changing it cannot affect content that has already been sent.
 
 ### After Message Sent
 

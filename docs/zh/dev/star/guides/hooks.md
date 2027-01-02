@@ -246,7 +246,7 @@ async def on_agent_done(
 
 ### 发送消息前
 
-在发送消息前，会触发 `on_decorating_result` 钩子。
+非流式回复在发送前触发 `on_decorating_result` 钩子。
 
 例如，给消息链追加一个感叹号。
 
@@ -260,6 +260,8 @@ async def on_decorating_result(self, event: AstrMessageEvent):
     if result is not None:
         result.chain.append(Comp.Plain("!"))
 ```
+
+对于流式回复，`on_decorating_result` 在输出结束且最终消息链非空时触发。此时可以读取最终消息链，但修改它不会影响已经发出的内容。
 
 ### 发送消息后
 
